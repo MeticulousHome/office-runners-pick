@@ -6,7 +6,8 @@ name: Pick a runner
 #   jobs:
 #     pick:
 #       uses: MeticulousHome/office-runners-pick/.github/workflows/pick-runner.yml@main
-#       secrets: inherit
+#       secrets:
+#         OFFICE_RUNNERS_READER_KEY: ${{ secrets.OFFICE_RUNNERS_READER_KEY }}
 #     build:
 #       needs: pick
 #       runs-on: ${{ fromJSON(needs.pick.outputs.general == 'true' && '["self-hosted","Linux","x64","office"]' || '"ubuntu-24.04"') }}

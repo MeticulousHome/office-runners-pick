@@ -13,7 +13,8 @@ that type's runners are online and idle. Each job keeps its own fallback:
 jobs:
   pick:
     uses: MeticulousHome/office-runners-pick/.github/workflows/pick-runner.yml@main
-    secrets: inherit
+    secrets:
+      OFFICE_RUNNERS_READER_KEY: ${{ secrets.OFFICE_RUNNERS_READER_KEY }}
     # with:
     #   slots: 2   # idle runners a type needs; 0 means true whenever one is online
   build:
