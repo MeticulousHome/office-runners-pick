@@ -1,0 +1,36 @@
+name: Pick a runner
+description: For every slot type, whether its jobs should go to the office now. Each job keeps its own fallback.
+
+inputs:
+  slots:
+    description: How many idle runners of a type there must be. 0 says true whenever one is online.
+    default: '1'
+  enabled:
+    description: false answers false for every type without asking.
+    default: 'true'
+  token:
+    description: A token that can read the organization's self-hosted runners.
+    required: false
+
+outputs:
+  general:
+    description: true when the general slots (office) should take their jobs.
+    value: ${{ steps.pick.outputs.general }}
+  image:
+    description: true when the image slot (office-image) should take its jobs.
+    value: ${{ steps.pick.outputs.image }}
+  jammy:
+    description: true when the Ubuntu 22.04 slot (ubuntu-22.04) should take its jobs.
+    value: ${{ steps.pick.outputs.jammy }}
+
+runs:
+  using: composite
+  steps:
+    - id: pick
+      shell: bash
+      run: '"$GITHUB_ACTION_PATH/pick.sh"'
+      env:
+        SLOTS: ${{ inputs.slots }}
+        ENABLED: ${{ inputs.enabled }}
+        OWNER: ${{ github.repository_owner }}
+        GH_TOKEN: ${{ inputs.token }}

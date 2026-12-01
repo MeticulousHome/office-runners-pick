@@ -1,0 +1,70 @@
+name: Pick a runner
+
+# Called by a workflow's first job. It says, for every slot type, whether its
+# jobs should go to the office now; each job keeps its own fallback:
+#
+#   jobs:
+#     pick:
+#       uses: MeticulousHome/office-runners-pick/.github/workflows/pick-runner.yml@main
+#       secrets: inherit
+#     build:
+#       needs: pick
+#       runs-on: ${{ fromJSON(needs.pick.outputs.general == 'true' && '["self-hosted","Linux","x64","office"]' || '"ubuntu-24.04"') }}
+#
+# It reads the runners with the office-runners-reader App: its id in the
+# organization variable OFFICE_RUNNERS_READER_APP_ID, its key in the
+# organization secret OFFICE_RUNNERS_READER_KEY. Without them, or when the API
+# does not answer, every type is false and the jobs take their fallback.
+on:
+  workflow_call:
+    inputs:
+      slots:
+        description: How many idle runners of a type there must be. 0 says true whenever one is online.
+        type: number
+        default: 1
+    secrets:
+      OFFICE_RUNNERS_READER_KEY:
+        required: false
+    outputs:
+      general:
+        description: true when the general slots (office) should take their jobs.
+        value: ${{ jobs.pick.outputs.general }}
+      image:
+        description: true when the image slot (office-image) should take its jobs.
+        value: ${{ jobs.pick.outputs.image }}
+      jammy:
+        description: true when the Ubuntu 22.04 slot (ubuntu-22.04) should take its jobs.
+        value: ${{ jobs.pick.outputs.jammy }}
+
+permissions: {}
+
+jobs:
+  pick:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      general: ${{ steps.pick.outputs.general }}
+      image: ${{ steps.pick.outputs.image }}
+      jammy: ${{ steps.pick.outputs.jammy }}
+    steps:
+      # The office only when the organization switch is on, and never for a
+      # fork's pull request: its code would run on the office's machine.
+      - id: allowed
+        run: echo "office=$OFFICE" >> "$GITHUB_OUTPUT"
+        env:
+          OFFICE: ${{ vars.OFFICE_RUNNERS == 'on' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+      - id: token
+        if: steps.allowed.outputs.office == 'true' && vars.OFFICE_RUNNERS_READER_APP_ID != ''
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.OFFICE_RUNNERS_READER_APP_ID }}
+          private-key: ${{ secrets.OFFICE_RUNNERS_READER_KEY }}
+          owner: ${{ github.repository_owner }}
+          permission-organization-self-hosted-runners: read
+      - id: pick
+        uses: MeticulousHome/office-runners-pick/pick-runner@main
+        with:
+          slots: ${{ inputs.slots }}
+          enabled: ${{ steps.allowed.outputs.office }}
+          token: ${{ steps.token.outputs.token }}
